@@ -1,0 +1,29 @@
+{
+  "release": {
+    "almalinux": {
+      "9": {
+        "passwd": "passwd"
+      }
+    },
+    "rocky": {
+      "9": {
+        "passwd": "passwd"
+      }
+    },
+    "rhel": {
+      "9": {
+        "passwd": "passwd"
+      }
+    },
+    "centos": {
+      "9-stream": {
+        "passwd": "passwd"
+      }
+    }
+  },
+  "family": {
+    "redhat": {
+      "passwd": "shadow-utils"
+    }
+  }
+}
