@@ -1,0 +1,5 @@
+---
+features:
+  - |
+    Adds the ``cloud-init-default-user`` element, which sets the name of the
+    cloud-init default user via ``DIB_CLOUD_INIT_DEFAULT_USER``.
