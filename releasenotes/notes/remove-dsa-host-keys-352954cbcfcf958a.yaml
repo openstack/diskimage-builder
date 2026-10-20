@@ -1,0 +1,10 @@
+---
+upgrade:
+  - |
+    DSA SSH host keys are no longer generated. Only ecdsa, ed25519 and rsa
+    host keys are created.
+fixes:
+  - |
+    Fixed SSH host key generation on distributions shipping OpenSSH 9.8 or
+    newer, where DSA is no longer supported. Previously this caused a failed
+    systemd unit and an error in the logs on first boot.
