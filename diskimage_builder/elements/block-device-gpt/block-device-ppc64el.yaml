@@ -19,7 +19,7 @@
     label: gpt
     partitions:
       - name: boot
-        type: '0x4100'
+        type: '9E1A2D38-C612-4316-AA26-8B49521E5A8B'
         size: 8MiB
       - name: root
         size: 100%

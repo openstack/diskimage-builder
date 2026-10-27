@@ -6,7 +6,7 @@
     label: gpt
     partitions:
       - name: ESP
-        type: 'EF00'
+        type: 'C12A7328-F81F-11D2-BA4B-00A0C93EC93B'
         size: 500MiB
         mkfs:
           type: vfat
@@ -16,10 +16,10 @@
               options: "defaults"
               fsck-passno: 2
       - name: BSP
-        type: 'EF02'
+        type: '21686148-6449-6E6F-744E-656564454649'
         size: 8MiB
       - name: root
-        type: '8300'
+        type: '0FC63DAF-8483-4772-8E79-3D69D8477DE4'
         size: 100%
         mkfs:
           type: ext4

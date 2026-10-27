@@ -353,9 +353,34 @@ type (optional)
    For MBR the default value is '0x83' (Linux Default partition). Any valid one
    byte hexadecimal value may be specified here.
 
-   For GPT the default value is '8300' (Linux Default partition). Any valid two
-   byte hexadecimal value may be specified here. Due to ``sgdisk`` leading '0x'
-   should not be used.
+   For GPT the default value is the "Linux filesystem data" GUID,
+   ``0FC63DAF-8483-4772-8E79-3D69D8477DE4``.  GPT partition types are
+   identified by GUID, so any other type must be given as the full
+   partition type GUID, for example
+   ``C12A7328-F81F-11D2-BA4B-00A0C93EC93B`` for an EFI System partition.
+   GUIDs are case insensitive.  A list of the well known partition type
+   GUIDs can be printed with ``sfdisk --label gpt -T``.
+
+   The two byte gdisk type codes that were accepted previously (for
+   example 'EF00') are deprecated.  They are still translated to the
+   corresponding GUID with a warning, but support for them will be
+   removed in a future release.
+
+   ==========  =====================  ==========================================
+   Code        Partition type         GUID
+   ==========  =====================  ==========================================
+   ``0700``    Microsoft basic data   ``EBD0A0A2-B9E5-4433-87C0-68B6B72699C7``
+   ``0C01``    Microsoft reserved     ``E3C9E316-0B5C-4DB8-817D-F92DF00215AE``
+   ``4100``    PowerPC PReP boot      ``9E1A2D38-C612-4316-AA26-8B49521E5A8B``
+   ``8200``    Linux swap             ``0657FD6D-A4AB-43C4-84E5-0933C84B4F4F``
+   ``8300``    Linux filesystem       ``0FC63DAF-8483-4772-8E79-3D69D8477DE4``
+   ``8E00``    Linux LVM              ``E6D6D379-F507-44C2-A23C-238F2A3DF928``
+   ``EA00``    XBOOTLDR               ``BC13C2FF-59E6-4262-A352-B275FD6F7172``
+   ``EF00``    EFI System             ``C12A7328-F81F-11D2-BA4B-00A0C93EC93B``
+   ``EF01``    MBR partition scheme   ``024DEE41-33E7-11D3-9D69-0008C781F39F``
+   ``EF02``    BIOS boot              ``21686148-6449-6E6F-744E-656564454649``
+   ``FD00``    Linux RAID             ``A19D880F-05FC-4D3B-A006-743F0F84911E``
+   ==========  =====================  ==========================================
 
 Example:
 
@@ -387,12 +412,12 @@ Example:
       label: gpt
       partitions:
         - name: ESP
-          type: EF00
+          type: C12A7328-F81F-11D2-BA4B-00A0C93EC93B
           size: 16MiB
         - name: data1
           size: 1GiB
         - name: lvmdata
-          type: 8E00
+          type: E6D6D379-F507-44C2-A23C-238F2A3DF928
           size: 100%
 
 On the `image0` two partitions are created.  The size of the first is

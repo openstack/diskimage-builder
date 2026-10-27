@@ -1,4 +1,7 @@
 # A sample config that has GPT/bios and EFI boot partitions
+#
+# This deliberately uses the deprecated gdisk type codes rather than
+# GUIDs so that the backwards compatibility translation is exercised.
 
 - local_loop:
     name: image0
