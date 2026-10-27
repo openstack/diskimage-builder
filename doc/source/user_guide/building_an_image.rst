@@ -289,7 +289,7 @@ partitions - if needed - must be first in the list.
 GPT
 ***
 
-GPT partitioning requires the ``sgdisk`` tool to be available.
+GPT partitioning requires ``sfdisk`` from util-linux 2.32 or later.
 
 Options
 *******

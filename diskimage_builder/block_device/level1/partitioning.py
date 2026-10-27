@@ -132,7 +132,15 @@ class Partitioning(PluginBase):
         # Use the loopback via device_path, as using the file means the
         # partitioning is exposed to sector sizing of the OS, not of the
         # underlying "device" provided by the loopback.
-        cmd = ['sgdisk', self.device_path]
+        #
+        # sfdisk reads a partition table description from stdin.  It is
+        # told to create a new GPT label, so the description is the
+        # complete table.  --force stops any interactive question from
+        # consuming the description, and --no-tell-kernel leaves the
+        # kpartx based device setup below in charge.
+        cmd = ['sfdisk', '--force', '--no-tell-kernel', '--wipe=never',
+               self.device_path]
+        script = ['label: gpt']
 
         # This padding gives us a little room for rounding so we don't
         # go over the end of the disk
@@ -141,28 +149,25 @@ class Partitioning(PluginBase):
 
         for p in self.partitions:
             args = {}
-            args['pnum'] = pnum
             args['name'] = '%s' % p.get_name()
             args['type'] = '%s' % p.get_type()
 
             # convert from a relative/string size to bytes
             size = parse_rel_size_spec(p.get_size(), disk_free)[1]
 
-            # We keep track in bytes, but specify things to sgdisk in
-            # megabytes so it can align on sensible boundaries. And
-            # create partitions right after previous so no need to
-            # calculate start/end - just size.
+            # We keep track in bytes, but specify things to sfdisk in
+            # mebibytes (MiB) so it can align on sensible boundaries.
+            # The start is left out so that partitions are created right
+            # after the previous one, with no need to calculate offsets.
             if not size <= disk_free:
                 logger.error('The requested size of the image is smaller '
                              'than the block device configuration.')
             assert size <= disk_free
             args['size'] = size // (1024 * 1024)
 
-            new_cmd = ("-n", "{pnum}:0:+{size}M".format(**args),
-                       "-t", "{pnum}:{type}".format(**args),
-                       # Careful with this one, as {name} could have spaces
-                       "-c", "{pnum}:{name}".format(**args))
-            cmd.extend(new_cmd)
+            # Careful with this one, as {name} could have spaces
+            script.append(
+                'size={size}M, type={type}, name="{name}"'.format(**args))
 
             # Fill the state; we mount all partitions with kpartx
             # below once we're done.  So the device this partition
@@ -176,11 +181,11 @@ class Partitioning(PluginBase):
             disk_free = disk_free - size
             pnum = pnum + 1
             logger.debug("Partition %s added, %s remaining in disk",
-                         pnum, disk_free)
+                         p.get_name(), disk_free)
             p.add_rollback(remove_device, device_name)
 
-        logger.debug("cmd: %s", ' '.join(cmd))
-        exec_sudo(cmd)
+        logger.debug("sfdisk input: %s", ' | '.join(script))
+        exec_sudo(cmd, stdin='\n'.join(script) + '\n')
 
     # not this is NOT a node and this is not called directly!  The
     # create() calls in the partition nodes this plugin has

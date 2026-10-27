@@ -158,20 +158,17 @@ class TestGPT(tc.TestGraphGeneration):
             if isinstance(node, PartitionNode):
                 node.create()
 
-        # check the sgdisk call looks right; the deprecated type codes
+        # check the sfdisk call looks right; the deprecated type codes
         # from the config have been translated to GUIDs
-        sgdisk_cmd = ['sgdisk', '/dev/loopX',
-                      '-n', '1:0:+8M',
-                      '-t', '1:C12A7328-F81F-11D2-BA4B-00A0C93EC93B',
-                      '-c', '1:ESP',
-                      '-n', '2:0:+8M',
-                      '-t', '2:21686148-6449-6E6F-744E-656564454649',
-                      '-c', '2:BSP',
-                      '-n', '3:0:+1006M',
-                      '-t', '3:0FC63DAF-8483-4772-8E79-3D69D8477DE4',
-                      '-c', '3:Root Part']
+        sfdisk_cmd = ['sfdisk', '--force', '--no-tell-kernel',
+                      '--wipe=never', '/dev/loopX']
+        sfdisk_input = """label: gpt
+size=8M, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name="ESP"
+size=8M, type=21686148-6449-6E6F-744E-656564454649, name="BSP"
+size=1006M, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="Root Part"
+"""
         cmd_sequence = [
-            mock.call(sgdisk_cmd),
+            mock.call(sfdisk_cmd, stdin=sfdisk_input),
             mock.call(['sync']),
             mock.call(['kpartx', '-uvs', '/dev/loopX'])
         ]

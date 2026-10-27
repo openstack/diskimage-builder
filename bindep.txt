@@ -6,7 +6,6 @@ binutils
 bzip2
 util-linux
 dosfstools
-gdisk
 kpartx
 sudo
 curl
@@ -20,6 +19,8 @@ gnupg2 [!platform:redhat !platform:ubuntu-trusty !platform:suse]
 
 # ubuntu
 apt-transport-https [platform:dpkg]
+# sfdisk is split out of util-linux into the fdisk package on Debian/Ubuntu
+fdisk [platform:dpkg]
 inetutils-ping [platform:dpkg]
 qemu-utils [platform:dpkg]
 rpm [platform:dpkg]

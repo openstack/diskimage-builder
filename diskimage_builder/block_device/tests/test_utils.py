@@ -13,9 +13,14 @@
 # under the License.
 
 import logging
+import subprocess
+from unittest import mock
 
 import diskimage_builder.block_device.tests.test_base as tb
 
+from diskimage_builder.block_device.exception import \
+    BlockDeviceSetupException
+from diskimage_builder.block_device.utils import exec_sudo
 from diskimage_builder.block_device.utils import parse_abs_size_spec
 from diskimage_builder.block_device.utils import parse_rel_size_spec
 
@@ -29,6 +34,36 @@ class TestBlockDeviceUtils(tb.TestBase):
     This tests mostly the error and failure cases - because the good
     cases are tested implicitly with the higher level unit tests.
     """
+
+    @mock.patch('diskimage_builder.block_device.utils.subprocess.Popen')
+    def test_exec_sudo_with_stdin(self, mock_popen):
+        """Call exec_sudo passing input on stdin"""
+        proc = mock_popen.return_value
+        proc.communicate.return_value = ("partition table written\n", None)
+        proc.returncode = 0
+
+        out = exec_sudo(['sfdisk', '/dev/loopX'], stdin='label: gpt\n')
+
+        mock_popen.assert_called_once_with(
+            ['sudo', 'sfdisk', '/dev/loopX'],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            universal_newlines=True)
+        proc.communicate.assert_called_once_with('label: gpt\n')
+        self.assertEqual("partition table written\n", out)
+
+    @mock.patch('diskimage_builder.block_device.utils.subprocess.Popen')
+    def test_exec_sudo_with_stdin_failure(self, mock_popen):
+        """A failing command with stdin raises with the command output"""
+        proc = mock_popen.return_value
+        proc.communicate.return_value = ("bad partition table\n", None)
+        proc.returncode = 1
+
+        e = self.assertRaises(BlockDeviceSetupException, exec_sudo,
+                              ['sfdisk', '/dev/loopX'], stdin='nonsense\n')
+        self.assertEqual(1, e.returncode)
+        self.assertIn('bad partition table', e.output)
 
     def test_parse_rel_size_with_abs(self):
         """Calls parse_rel_size_spec with an absolute number"""

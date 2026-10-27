@@ -1,0 +1,13 @@
+---
+upgrade:
+  - |
+    GPT partition tables are now created with ``sfdisk`` instead of
+    ``sgdisk``.  ``sfdisk`` is part of util-linux, which diskimage-builder
+    already requires, so the legacy third-party ``gdisk`` package is no
+    longer needed on the build host; util-linux 2.32 or later is now
+    required for GPT partitioning.
+
+    This only changes the tool used to write the partition table.  The
+    block device configuration is unaffected: partition types continue to
+    be specified as GPT type GUIDs, and the resulting partition layout is
+    the same.

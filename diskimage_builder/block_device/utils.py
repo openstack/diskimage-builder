@@ -91,7 +91,7 @@ def parse_rel_size_spec(size_spec, abs_size):
     return False, parse_abs_size_spec(size_spec)
 
 
-def exec_sudo(cmd):
+def exec_sudo(cmd, stdin=None):
     """Run a command under sudo
 
     Run command under sudo, with debug trace of output.  This is like
@@ -101,6 +101,8 @@ def exec_sudo(cmd):
     Arguments:
 
     :param cmd: str command list; for Popen()
+    :param stdin: optional string passed to the command on standard
+        input (used e.g. for the sfdisk partition table description)
     :return: the stdout+stderror of the called command
     :raises BlockDeviceSetupException: if return code != 0.
 
@@ -122,18 +124,33 @@ def exec_sudo(cmd):
         logger.exception("Ensure all arguments are str type!")
         raise
 
-    proc = subprocess.Popen(sudo_cmd,
-                            stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT)
+    if stdin is not None:
+        # Feeding the child on stdin and reading its output needs
+        # communicate(); doing it by hand risks deadlocking on a full
+        # pipe.  The input is small, so losing the streaming trace is
+        # not a problem.
+        proc = subprocess.Popen(sudo_cmd,
+                                stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT,
+                                universal_newlines=True)
+        out, _ = proc.communicate(stdin)
+        for line in out.splitlines():
+            logger.debug("exec_sudo: %s", line)
+    else:
+        proc = subprocess.Popen(sudo_cmd,
+                                stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT)
 
-    out = ""
-    with proc.stdout:
-        for line in iter(proc.stdout.readline, b''):
-            line = line.decode(encoding=locale.getpreferredencoding(False),
-                               errors='backslashreplace')
-            out += line
-            logger.debug("exec_sudo: %s", line.rstrip())
-    proc.wait()
+        out = ""
+        with proc.stdout:
+            for line in iter(proc.stdout.readline, b''):
+                line = line.decode(
+                    encoding=locale.getpreferredencoding(False),
+                    errors='backslashreplace')
+                out += line
+                logger.debug("exec_sudo: %s", line.rstrip())
+        proc.wait()
 
     if proc.returncode:
         e = BlockDeviceSetupException("exec_sudo failed: %s" % out)
