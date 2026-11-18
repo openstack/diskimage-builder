@@ -1,0 +1,17 @@
+---
+upgrade:
+  - |
+    The ``growvols`` element no longer installs or uses ``gdisk``.  The
+    partition table is inspected and extended with ``sfdisk`` from
+    util-linux, so images built with this element no longer contain
+    ``sgdisk``.  The additional partition is still a Linux filesystem
+    partition (``0FC63DAF-8483-4772-8E79-3D69D8477DE4``) named
+    ``growvols``.
+
+    This requires ``sfdisk`` with the ``--json`` and ``--relocate``
+    options, which means util-linux 2.36 or later.
+fixes:
+  - |
+    ``growvols`` now reports an explicit error when the disk does not use
+    a GPT partition table, instead of misinterpreting the output of the
+    partition table tool.
