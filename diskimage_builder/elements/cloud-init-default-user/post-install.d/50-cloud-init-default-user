@@ -1,0 +1,38 @@
+#!/bin/bash
+
+if [ ${DIB_DEBUG_TRACE:-0} -gt 0 ]; then
+    set -x
+fi
+set -eu
+set -o pipefail
+
+DIB_CLOUD_INIT_DEFAULT_USER=${DIB_CLOUD_INIT_DEFAULT_USER:-""}
+
+if [ -z "$DIB_CLOUD_INIT_DEFAULT_USER" ]; then
+    echo -n "DIB_CLOUD_INIT_DEFAULT_USER must be set to the name of the "
+    echo "cloud-init default user"
+    exit 1
+fi
+
+# Restrict to a portable user name, which is also safe to write into YAML
+if [[ ! "$DIB_CLOUD_INIT_DEFAULT_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]; then
+    echo -n "DIB_CLOUD_INIT_DEFAULT_USER is not a valid user name: "
+    echo "$DIB_CLOUD_INIT_DEFAULT_USER"
+    exit 1
+fi
+
+if ! command -v cloud-init > /dev/null; then
+    echo "cloud-init must be installed to set its default user."
+    exit 1
+fi
+
+# Only the name and sudo rule are overridden; the remaining default_user
+# settings (groups, shell, ...) are merged from the distribution's
+# cloud.cfg.  Passwordless sudo is granted by cloud-init on boot so that
+# it can still be changed with user-data.
+cat > /etc/cloud/cloud.cfg.d/50-default-user.cfg <<EOC
+system_info:
+    default_user:
+        name: "$DIB_CLOUD_INIT_DEFAULT_USER"
+        sudo: ["ALL=(ALL) NOPASSWD:ALL"]
+EOC
