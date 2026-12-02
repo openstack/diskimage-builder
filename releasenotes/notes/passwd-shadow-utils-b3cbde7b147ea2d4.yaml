@@ -1,0 +1,6 @@
+---
+fixes:
+  - |
+    From Red Hat family 10 onwards the passwd utility comes from the
+    shadow-utils package and the passwd package exists as an alias which only
+    resolves during installation. The pkg-map now accounts for this change.
